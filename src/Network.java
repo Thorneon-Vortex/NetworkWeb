@@ -550,7 +550,9 @@ public class Network implements NetworkInterface {
         }
         if ((message instanceof EmojiMessageInterface) &&
             !containsEmojiId(((EmojiMessageInterface)message).getEmojiId())) {
-            throw new EmojiIdNotFoundException(message.getId());
+            //throw new EmojiIdNotFoundException(message.getId());
+            throw new EmojiIdNotFoundException(((EmojiMessageInterface)message)
+            .getEmojiId());
         }
         if ((message instanceof ForwardMessageInterface) &&
             !containsArticle(((ForwardMessageInterface) message).getArticleId())) {
@@ -562,7 +564,6 @@ public class Network implements NetworkInterface {
             .contains(((ForwardMessageInterface)message).getArticleId())) {
             throw new ArticleIdNotFoundException(((ForwardMessageInterface)message).getArticleId());
         }
-
         if (message.getType() == 0 && message.getPerson1().equals(message.getPerson2())) {
             throw new EqualPersonIdException(message.getPerson1().getId());
         }
@@ -628,7 +629,6 @@ public class Network implements NetworkInterface {
                     .addReceivedArticle(((ForwardMessageInterface)message).getArticleId()));
             }
             if (message instanceof EmojiMessageInterface) {
-
                 emojiHeadList.put(((EmojiMessageInterface) message).getEmojiId(),
                     emojiHeadList.get(((EmojiMessageInterface) message).getEmojiId()) + 1);
                 emojiIdList.put(((EmojiMessageInterface) message).getEmojiId(),
@@ -680,10 +680,8 @@ public class Network implements NetworkInterface {
             Map.Entry<Integer, Integer> entry = iterator.next();
             int emojiId = entry.getKey();
             int popularity = entry.getValue();
-
             if (popularity < limit) {
                 iterator.remove(); //  安全删除
-
                 //利用迭代器遍历messages
                 Iterator<Map.Entry<Integer, MessageInterface>> iterator1 =
                     messages.entrySet().iterator();

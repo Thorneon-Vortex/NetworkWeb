@@ -196,7 +196,7 @@ public class Person implements PersonInterface {
     }
 
     @Override
-    public void addMoney(int num) { money  += num; }
+    public void addMoney(int num) { money += num; }
 
     @Override
     public int getMoney() { return money; }

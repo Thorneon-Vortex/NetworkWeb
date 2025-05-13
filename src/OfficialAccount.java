@@ -115,7 +115,6 @@ public class OfficialAccount implements OfficialAccountInterface {
                 bestId = currentId;
             }
         }
-
         return bestId;
     }
 }

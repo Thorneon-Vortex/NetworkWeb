@@ -65,7 +65,6 @@ public class Tag implements TagInterface {
     @Override
     public void delPerson(PersonInterface person) {
         persons.remove(person.getId());
-
         for (PersonInterface p : persons.values()) {
             if (p.isLinked(person)) { valueSum -= 2 * person.queryValue(p); }
         }
