@@ -562,7 +562,8 @@ public class Network implements NetworkInterface {
         if ((message instanceof ForwardMessageInterface) &&
             !message.getPerson1().getReceivedArticles()
             .contains(((ForwardMessageInterface)message).getArticleId())) {
-            throw new ArticleIdNotFoundException(((ForwardMessageInterface)message).getArticleId());
+            throw new ArticleIdNotFoundException(((ForwardMessageInterface)message)
+            .getArticleId());
         }
         if (message.getType() == 0 && message.getPerson1().equals(message.getPerson2())) {
             throw new EqualPersonIdException(message.getPerson1().getId());
@@ -687,6 +688,7 @@ public class Network implements NetworkInterface {
                     messages.entrySet().iterator();
                 if (emojiIdList.containsKey(emojiId)) {
                     messages.remove(emojiIdList.get(emojiId));
+                    emojiIdList.remove(emojiId);
                 }
             }
         }

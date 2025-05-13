@@ -29,7 +29,6 @@ public class Tag implements TagInterface {
                 if (p.isLinked(person)) { valueSum += 2 * person.queryValue(p); }
             }
             persons.put(person.getId(),person);
-
         }
     }
 
@@ -68,8 +67,6 @@ public class Tag implements TagInterface {
         for (PersonInterface p : persons.values()) {
             if (p.isLinked(person)) { valueSum -= 2 * person.queryValue(p); }
         }
-
-        //manageValue(person,0,1);
     }
 
     @Override
