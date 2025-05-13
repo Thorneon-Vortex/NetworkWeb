@@ -633,8 +633,8 @@ public class Network implements NetworkInterface {
                     emojiHeadList.get(((EmojiMessageInterface) message).getEmojiId()) + 1);
                 emojiIdList.put(((EmojiMessageInterface) message).getEmojiId(),
                     ((EmojiMessageInterface) message).getId());
-                tmp.forEach(person -> ((Person)person).addMessage(message));
             }
+            tmp.forEach(person -> ((Person)person).addMessage(message));
         }
     }
 
