@@ -24,12 +24,10 @@ public class Network implements NetworkInterface {
     @Override
     public int queryTagValueSum(int personId, int tagId)
         throws PersonIdNotFoundException, TagIdNotFoundException {
-        if (!containsPerson(personId)) {
-            throw new PersonIdNotFoundException(personId);
-        } else if (!getPerson(personId).containsTag(tagId)) {
+        if (!containsPerson(personId)) { throw new PersonIdNotFoundException(personId); }
+        else if (!getPerson(personId).containsTag(tagId)) {
             throw new TagIdNotFoundException(tagId);
         } else {
-            //return getPerson(personId).getTag(tagId).getValueSum();
             Tag t = (Tag) getPerson(personId).getTag(tagId);
             return t.getValueSum1();
         }
@@ -37,15 +35,12 @@ public class Network implements NetworkInterface {
 
     @Override
     public int queryCoupleSum() {
-        //遍历BestAcquaintance，统计相互为最佳熟人的数目
         int sum = 0;
         for (Map.Entry<Integer, Integer> entry : bestAcquaintance.entrySet()) {
             int id1 = entry.getKey();
             int id2 = entry.getValue();
             if (bestAcquaintance.containsKey(id2) && bestAcquaintance.get(id2) == id1) {
-                //如果反过来的键值对也存在，二元环数目+1
                 sum++;
-                //System.out.println(id1 + " " + id2);
             }
         }
         return sum / 2;//去重计数
@@ -54,48 +49,13 @@ public class Network implements NetworkInterface {
     @Override
     public int queryShortestPath(int id1, int id2)
         throws PersonIdNotFoundException, PathNotFoundException {
-        // 参数校验
         if (!containsPerson(id1)) { throw new PersonIdNotFoundException(id1); }
         if (!containsPerson(id2)) { throw new PersonIdNotFoundException(id2); }
-
-        // 相同ID直接返回0
         if (id1 == id2) { return 0; }
-
-        // 获取Person对象
         PersonInterface p1 = getPerson(id1);
         PersonInterface p2 = getPerson(id2);
-
-        // 路径不存在检查
-        if (!isCircle(id1, id2)) {
-            throw new PathNotFoundException(id1, id2);
-        }
-
-        // BFS计算最短路径
-        return bfsShortestPath(p1, p2);
-    }
-
-    private int bfsShortestPath(PersonInterface start, PersonInterface end) {
-        Queue<PersonInterface> queue = new LinkedList<>();
-        HashMap<PersonInterface, Integer> distances = new HashMap<>();
-
-        queue.offer(start);
-        distances.put(start, 0);
-
-        while (!queue.isEmpty()) {
-            Person current = (Person) queue.poll();
-            int currentDist = distances.get(current);
-
-            for (PersonInterface neighbor : current.getAcquaintance()) {
-                if (!distances.containsKey(neighbor)) {
-                    if (neighbor.equals(end)) {
-                        return currentDist + 1; // 找到终点
-                    }
-                    distances.put(neighbor, currentDist + 1);
-                    queue.offer(neighbor);
-                }
-            }
-        }
-        return -1; // 理论上不会执行到这里（已通过isCircle检查）
+        if (!isCircle(id1, id2)) { throw new PathNotFoundException(id1, id2); }
+        return MyUtil.bfsShortestPath(p1, p2);
     }
 
     @Override
@@ -123,19 +83,12 @@ public class Network implements NetworkInterface {
     public void deleteOfficialAccount(int personId,int accountId) throws PersonIdNotFoundException,
         OfficialAccountIdNotFoundException,DeleteOfficialAccountPermissionDeniedException {
         // 前置条件检查
-        if (!containsPerson(personId)) {
-            throw new PersonIdNotFoundException(personId);
-        }
-        if (!containsAccount(accountId)) {
-            throw new OfficialAccountIdNotFoundException(accountId);
-        }
-
+        if (!containsPerson(personId)) { throw new PersonIdNotFoundException(personId); }
+        if (!containsAccount(accountId)) { throw new OfficialAccountIdNotFoundException(accountId); }
         OfficialAccountInterface account = accounts.get(accountId);
         if (account.getOwnerId() != personId) {
             throw new DeleteOfficialAccountPermissionDeniedException(personId, accountId);
         }
-
-        // 执行删除
         accounts.remove(accountId);
     }
 
@@ -154,8 +107,6 @@ public class Network implements NetworkInterface {
         if (!account.containsFollower(getPerson(personId))) {
             throw new ContributePermissionDeniedException(personId, articleId);
         }
-
-        // 更新数据
         articles.add(articleId);
         articleContributions.put(articleId, personId);
         account.addArticle(getPerson(personId), articleId);
@@ -167,65 +118,46 @@ public class Network implements NetworkInterface {
         PersonIdNotFoundException, OfficialAccountIdNotFoundException,
         ArticleIdNotFoundException, DeleteArticlePermissionDeniedException {
         // 参数校验
-        if (!containsPerson(personId)) {
-            throw new PersonIdNotFoundException(personId);
-        }
+        if (!containsPerson(personId)) { throw new PersonIdNotFoundException(personId); }
         if (!containsAccount(accountId)) {
             throw new OfficialAccountIdNotFoundException(accountId);
         }
-
         OfficialAccount account = (OfficialAccount) accounts.get(accountId);
         if (!account.containsArticle(articleId)) {
             throw new ArticleIdNotFoundException(articleId);
         }
-
         if (account.getOwnerId() != personId) {
             throw new DeleteArticlePermissionDeniedException(personId, articleId);
         }
-
-
-        // 执行删除操作
         account.removeArticle(articleId);
-        //每个关注者的receivedArticles中移除该文章
         account.deleteArticleInFollowers(articleId);
-
-        //articles.remove(articleId);
         int contributorId = articleContributions.get(articleId);
-
-        // 更新贡献值
         account.decrementContribution(contributorId);
     }
 
     @Override
     public void followOfficialAccount(int personId, int accountId) throws
         PersonIdNotFoundException, OfficialAccountIdNotFoundException, EqualPersonIdException {
-        // 参数检查
         if (!containsPerson(personId)) {
             throw new PersonIdNotFoundException(personId);
         }
         if (!containsAccount(accountId)) {
             throw new OfficialAccountIdNotFoundException(accountId);
         }
-
         OfficialAccountInterface account = accounts.get(accountId);
         if (account.containsFollower(getPerson(personId))) {
             throw new EqualPersonIdException(personId);
         }
-        // 添加关注关系
         account.addFollower(getPerson(personId));
     }
 
     @Override
     public int queryBestContributor(int accountId)
         throws OfficialAccountIdNotFoundException {
-
         if (!containsAccount(accountId)) {
             throw new OfficialAccountIdNotFoundException(accountId);
         }
-
         OfficialAccount account = (OfficialAccount) accounts.get(accountId);
-
-
         return account.getBestContributor();
     }
 
@@ -233,17 +165,13 @@ public class Network implements NetworkInterface {
         if (persons.size() == 0) { return null; }
         PersonInterface[] tmp = new PersonInterface[persons.size()];
         int i = 0;
-        for (PersonInterface p : persons.values()) {
-            tmp[i++] = p;
-        }
+        for (PersonInterface p : persons.values()) { tmp[i++] = p; }
         return tmp;
     }
 
     @Override
     public List<Integer> queryReceivedArticles(int id) throws PersonIdNotFoundException {
-        if (!containsPerson(id)) {
-            throw new PersonIdNotFoundException(id);
-        }
+        if (!containsPerson(id)) { throw new PersonIdNotFoundException(id); }
         return getPerson(id).queryReceivedArticles();
     }
 
@@ -260,35 +188,19 @@ public class Network implements NetworkInterface {
     @Override
     public void modifyRelation(int id1, int id2, int value)
         throws PersonIdNotFoundException,
-        EqualPersonIdException,
-        RelationNotFoundException {
-        // 前置条件检查
-        if (!containsPerson(id1)) {
-            throw new PersonIdNotFoundException(id1);
-        }
-        if (!containsPerson(id2)) {
-            throw new PersonIdNotFoundException(id2);
-        }
-        if (id1 == id2) {
-            throw new EqualPersonIdException(id1);
-        }
-
+        EqualPersonIdException, RelationNotFoundException {
+        if (!containsPerson(id1)) { throw new PersonIdNotFoundException(id1); }
+        if (!containsPerson(id2)) { throw new PersonIdNotFoundException(id2); }
+        if (id1 == id2) { throw new EqualPersonIdException(id1); }
         Person p1 = (Person) getPerson(id1);
         Person p2 = (Person) getPerson(id2);
-
-        if (!p1.isLinked(p2)) {
-            throw new RelationNotFoundException(id1, id2);
-        }
-
+        if (!p1.isLinked(p2)) { throw new RelationNotFoundException(id1, id2); }
         int originalValue = p1.queryValue(p2);
         int newValue = originalValue + value;
-
         if (newValue > 0) {
-            // 更新关系值
             updateRelationValue(p1, p2, originalValue, newValue);
             manageBestAcquaintance(2,id1,id2,newValue,originalValue);
         } else {
-            // 删除关系
             removeRelation(p1, p2,originalValue,newValue);
             removeFromTags(p1, p2);
         }
@@ -296,9 +208,7 @@ public class Network implements NetworkInterface {
 
     // 辅助方法：更新关系值
     private void updateRelationValue(Person p1, Person p2, int oldValue, int newValue) {
-        // 更新p1的关系值
         p1.setValue(p2.getId(), newValue);
-        // 更新p2的关系值
         p2.setValue(p1.getId(), newValue);//666
     }
 
@@ -316,17 +226,11 @@ public class Network implements NetworkInterface {
         // 从p1的标签中移除p2
         for (TagInterface tag : p1.getTags()) {
             Tag t = (Tag) tag;
-            if (t.hasPerson(p2)) {
-                t.delPerson(p2);
-            }
+            if (t.hasPerson(p2)) { t.delPerson(p2); }
         }
-
-        // 从p2的标签中移除p1
         for (TagInterface tag : p2.getTags()) {
             Tag t = (Tag) tag;
-            if (t.hasPerson(p1)) {
-                t.delPerson(p1);
-            }
+            if (t.hasPerson(p1)) { t.delPerson(p1); }
         }
     }
 
@@ -421,7 +325,6 @@ public class Network implements NetworkInterface {
                 break;
             }
         }
-        // 如果id2不在block1中，则将block2合并到block1中
         if (!block1.containsKey(id2)) {
             HashMap<Integer, PersonInterface> block2 = new HashMap<>();
             for (HashMap<Integer, PersonInterface> block : blocks) {
@@ -440,18 +343,10 @@ public class Network implements NetworkInterface {
         throws PersonIdNotFoundException, RelationNotFoundException {
         PersonInterface p1 = getPerson(id1);
         PersonInterface p2 = getPerson(id2);
-
         if (p1 == null) { throw new PersonIdNotFoundException(id1); }
         if (p2 == null) { throw new PersonIdNotFoundException(id2); }
         if (!p1.isLinked(p2)) { throw new RelationNotFoundException(id1, id2); }
-
         return p1.queryValue(p2);
-    }
-
-    public int myQueryValue(int id1, int id2) {
-        PersonInterface p1 = getPerson(id1);
-        PersonInterface p2 = getPerson(id2);
-        return p1.queryValue(p2);//没有返回值为0
     }
 
     public boolean isCircle(int id1, int id2)
@@ -485,37 +380,23 @@ public class Network implements NetworkInterface {
     public void addTag(int personId, TagInterface tag)
         throws PersonIdNotFoundException, EqualTagIdException {
         PersonInterface person = getPerson(personId);
-        if (person == null) {
-            throw new PersonIdNotFoundException(personId);
-        }
-        if (person.containsTag(tag.getId())) {
-            throw new EqualTagIdException(tag.getId());
-        }
+        if (person == null) { throw new PersonIdNotFoundException(personId); }
+        if (person.containsTag(tag.getId())) { throw new EqualTagIdException(tag.getId()); }
         person.addTag(tag);
     }
 
     public void addPersonToTag(int personId1, int personId2, int tagId)
         throws PersonIdNotFoundException, RelationNotFoundException,
         TagIdNotFoundException, EqualPersonIdException {
-        // 参数校验
         PersonInterface p1 = getPerson(personId1);
         PersonInterface p2 = getPerson(personId2);
-
         if (p1 == null) { throw new PersonIdNotFoundException(personId1); }
         if (p2 == null) { throw new PersonIdNotFoundException(personId2); }
         if (personId1 == personId2) { throw new EqualPersonIdException(personId1); }
         if (!p2.isLinked(p1)) { throw new RelationNotFoundException(personId1, personId2); }
-
-        // 获取目标tag
         TagInterface tag = p2.getTag(tagId);
         if (tag == null) { throw new TagIdNotFoundException(tagId); }
-
-        // 检查是否已存在
-        if (tag.hasPerson(p1)) {
-            throw new EqualPersonIdException(personId1);
-        }
-
-        // 检查人数限制
+        if (tag.hasPerson(p1)) { throw new EqualPersonIdException(personId1); }
         if (tag.getSize() <= 999) {
             tag.addPerson(p1);
         }
@@ -525,34 +406,20 @@ public class Network implements NetworkInterface {
     public int queryTagAgeVar(int personId, int tagId)
         throws PersonIdNotFoundException, TagIdNotFoundException {
         PersonInterface person = getPerson(personId);
-        if (person == null) {
-            throw new PersonIdNotFoundException(personId);
-        }
-        if (!person.containsTag(tagId)) {
-            throw new TagIdNotFoundException(tagId);
-        }
-        // 直接调用Tag的getAgeVar()方法
+        if (person == null) { throw new PersonIdNotFoundException(personId); }
+        if (!person.containsTag(tagId)) { throw new TagIdNotFoundException(tagId); }
         return person.getTag(tagId).getAgeVar();
     }
 
     public void delPersonFromTag(int personId1, int personId2, int tagId)
         throws PersonIdNotFoundException, TagIdNotFoundException {
-        // 参数校验
         PersonInterface p2 = getPerson(personId2);
         PersonInterface p1 = getPerson(personId1);
-        if (p1 == null) {
-            throw new PersonIdNotFoundException(personId1);
-        }
-        if (p2 == null) {
-            throw new PersonIdNotFoundException(personId2);
-        }
+        if (p1 == null) { throw new PersonIdNotFoundException(personId1); }
+        if (p2 == null) { throw new PersonIdNotFoundException(personId2); }
         TagInterface tag = p2.getTag(tagId);
-        if (tag == null) {
-            throw new TagIdNotFoundException(tagId);
-        }
-        if (!tag.hasPerson(p1)) {
-            throw new PersonIdNotFoundException(personId1);
-        }
+        if (tag == null) { throw new TagIdNotFoundException(tagId); }
+        if (!tag.hasPerson(p1)) { throw new PersonIdNotFoundException(personId1); }
         tag.delPerson(p1);
     }
 
@@ -561,9 +428,7 @@ public class Network implements NetworkInterface {
         PersonInterface person = getPerson(personId);
         if (person == null) { throw new PersonIdNotFoundException(personId); }
 
-        if (!person.containsTag(tagId)) {
-            throw new TagIdNotFoundException(tagId);
-        }
+        if (!person.containsTag(tagId)) { throw new TagIdNotFoundException(tagId); }
         person.delTag(tagId);
     }
 
@@ -576,14 +441,11 @@ public class Network implements NetworkInterface {
         if (acquaintances.isEmpty()) {
             throw new AcquaintanceNotFoundException(id);
         }
-
         int maxValue = Integer.MIN_VALUE;
         int bestId = Integer.MAX_VALUE;
-
         for (int i = 0; i < acquaintances.size(); i++) {
             int currentValue = person.queryValue(acquaintances.get(i));
             int currentId = acquaintances.get(i).getId();
-
             if (currentValue > maxValue ||
                 (currentValue == maxValue && currentId < bestId)) {
                 maxValue = currentValue;
@@ -591,31 +453,6 @@ public class Network implements NetworkInterface {
             }
         }
 
-        return bestId;
-    }
-
-    public Integer myQueryBestAcquaintance(int id) {
-        Person person = (Person) getPerson(id);
-        if (person == null) { return null; }
-
-        List<PersonInterface> acquaintances = person.getAcquaintance();
-        if (acquaintances.isEmpty()) {
-            return null;
-        }
-
-        int maxValue = Integer.MIN_VALUE;
-        int bestId = Integer.MAX_VALUE;
-
-        for (int i = 0; i < acquaintances.size(); i++) {
-            int currentValue = person.queryValue(acquaintances.get(i));
-            int currentId = acquaintances.get(i).getId();
-
-            if (currentValue > maxValue ||
-                (currentValue == maxValue && currentId < bestId)) {
-                maxValue = currentValue;
-                bestId = currentId;
-            }
-        }
         return bestId;
     }
 
@@ -626,8 +463,8 @@ public class Network implements NetworkInterface {
         int bestValue1 = 0;//id1最好的熟人与id1的value
         int bestValue2 = 0;//id2最好的熟人与id2的value
 
-        bestValue1 = myQueryValue(id1,bestId1);
-        bestValue2 = myQueryValue(id2,bestId2);
+        bestValue1 = MyUtil.myQueryValue(getPerson(id1),getPerson(bestId1));
+        bestValue2 = MyUtil.myQueryValue(getPerson(id2),getPerson(bestId2));
 
         if (op == 0) { //添加
             if (bestValue1 < value || (bestValue1 == value && id2 < bestId1)) {
@@ -641,23 +478,23 @@ public class Network implements NetworkInterface {
         } else if (op == 1) {
             if (bestId1 == id2) {
                 Integer bestId = null;
-                bestId = myQueryBestAcquaintance(id1);
+                bestId = MyUtil.myQueryBestAcquaintance(id1,(Person) getPerson(id1));
                 if (bestId != null) { bestAcquaintance.put(id1, bestId); }
                 else { bestAcquaintance.remove(id1); }
             }
             if (bestId2 == id1) {
                 Integer bestId = null;
-                bestId = myQueryBestAcquaintance(id2);
+                bestId = MyUtil.myQueryBestAcquaintance(id2,(Person) getPerson(id2));
                 if (bestId != null) { bestAcquaintance.put(id2, bestId); }
                 else { bestAcquaintance.remove(id2); }
             }
             manageValueSum(1, id1, id2, value, oldValue);
         } else {
             int bestId11 = value;
-            bestId11 = myQueryBestAcquaintance(id1);
+            bestId11 = MyUtil.myQueryBestAcquaintance(id1,(Person) getPerson(id1));
             bestAcquaintance.put(id1, bestId11);
             int bestId22 = value;
-            bestId22 = myQueryBestAcquaintance(id2);
+            bestId22 = MyUtil.myQueryBestAcquaintance(id2,(Person) getPerson(id2));
             bestAcquaintance.put(id2, bestId22);
             manageValueSum(2, id1, id2, value, oldValue);
         }
@@ -691,7 +528,6 @@ public class Network implements NetworkInterface {
                 Person p1 = (Person) p;
                 for (TagInterface t : p1.getTags()) {
                     Tag t1 = (Tag) t;
-                    //int valueSum = t1.getValueSum1();//得到valueSum
                     if (t1.hasPerson(getPerson(id1)) && t1.hasPerson(getPerson(id2))) {
                         t1.setValueSum(t1.getValueSum1() + 2 * (value - oldValue));
                     }
@@ -732,6 +568,7 @@ public class Network implements NetworkInterface {
         }
         messages.put(message.getId(), message);
         if (message instanceof EmojiMessageInterface) {
+            System.out.println(message.getId());
             emojiIdList.put(((EmojiMessageInterface) message).getEmojiId(),message.getId());
         }
     }
@@ -792,8 +629,9 @@ public class Network implements NetworkInterface {
                     .addReceivedArticle(((ForwardMessageInterface)message).getArticleId()));
             }
             if (message instanceof EmojiMessageInterface) {
+
                 emojiHeadList.put(((EmojiMessageInterface) message).getEmojiId(),
-                    emojiHeadList.get(((EmojiMessageInterface) message).getEmojiId() + 1));
+                    emojiHeadList.get(((EmojiMessageInterface) message).getEmojiId()) + 1);
                 emojiIdList.put(((EmojiMessageInterface) message).getEmojiId(),
                     ((EmojiMessageInterface) message).getId());
                 tmp.forEach(person -> ((Person)person).addMessage(message));
@@ -839,7 +677,6 @@ public class Network implements NetworkInterface {
     @Override
     public int deleteColdEmoji(int limit) {
         Iterator<Map.Entry<Integer, Integer>> iterator = emojiHeadList.entrySet().iterator();
-
         while (iterator.hasNext()) {
             Map.Entry<Integer, Integer> entry = iterator.next();
             int emojiId = entry.getKey();
@@ -851,35 +688,12 @@ public class Network implements NetworkInterface {
                 //利用迭代器遍历messages
                 Iterator<Map.Entry<Integer, MessageInterface>> iterator1 =
                     messages.entrySet().iterator();
-                //如果有某个message的emojiId等于emojiId，则删除该message
                 if (emojiIdList.containsKey(emojiId)) {
                     messages.remove(emojiIdList.get(emojiId));
                 }
             }
         }
         return emojiHeadList.size();
-    }
-
-    //getMessages() 返回一个 MessageInterface 数组，该数组是 Network 中 messages 数组的浅拷贝
-    public MessageInterface[] getMessages() {
-        return messages.values().toArray(new MessageInterface[0]);
-    }
-
-    //getEmojiIdList() 返回一个 int 数组，该数组是 Network 中 emojiIdList 数组的浅拷贝。
-    public int[] getEmojiIdList() {
-        //返回emojiHeadList的key
-        Integer[] tmp = emojiHeadList.keySet().toArray(new Integer[0]);
-        //利用stream，转为int数组
-        return Arrays.stream(tmp).mapToInt(Integer::intValue).toArray();
-
-    }
-
-    //getEmojiHeatList() 返回一个 int 数组，该数组是 Network 中 emojiHeatList 数组的浅拷贝
-    public int[] getEmojiHeatList() {
-        //返回emojiHeatList的value
-        Integer[] tmp = emojiHeadList.values().toArray(new Integer[0]);
-        //利用stream，转为int数组
-        return Arrays.stream(tmp).mapToInt(Integer::intValue).toArray();
     }
 }
 
