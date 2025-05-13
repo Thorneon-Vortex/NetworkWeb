@@ -568,7 +568,6 @@ public class Network implements NetworkInterface {
         }
         messages.put(message.getId(), message);
         if (message instanceof EmojiMessageInterface) {
-            System.out.println(message.getId());
             emojiIdList.put(((EmojiMessageInterface) message).getEmojiId(),message.getId());
         }
     }
