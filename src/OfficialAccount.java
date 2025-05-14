@@ -74,7 +74,6 @@ public class OfficialAccount implements OfficialAccountInterface {
         //添加文章
         if (!containsArticle(id)) {
             articles.add(id);
-
             contributions.put(person.getId(), contributions.get(person.getId()) + 1);
         }
     }

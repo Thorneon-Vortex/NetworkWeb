@@ -17,7 +17,7 @@ public class Network implements NetworkInterface {
     //1.保存所有已知表情（Emoji）ID的列表
     //2.热度列表
     //3.每一个id对应一个热度
-    private HashMap<Integer,Integer> emojiHeadList = new HashMap<>();
+    private HashMap<Integer,Integer> emojiHeatList = new HashMap<>();
     //4.保存所有已知Emoji对应的id
     private HashMap<Integer,Integer> emojiIdList = new HashMap<>();
 
@@ -452,7 +452,6 @@ public class Network implements NetworkInterface {
                 bestId = currentId;
             }
         }
-
         return bestId;
     }
 
@@ -607,8 +606,8 @@ public class Network implements NetworkInterface {
                     .getArticleId());
             }
             if (message instanceof EmojiMessageInterface) {
-                emojiHeadList.put(((EmojiMessageInterface) message).getEmojiId(),
-                    emojiHeadList.get(((EmojiMessageInterface) message).getEmojiId()) + 1);
+                emojiHeatList.put(((EmojiMessageInterface) message).getEmojiId(),
+                    emojiHeatList.get(((EmojiMessageInterface) message).getEmojiId()) + 1);
                 emojiIdList.put(((EmojiMessageInterface) message).getEmojiId(),
                     ((EmojiMessageInterface) message).getId());
             }
@@ -630,8 +629,8 @@ public class Network implements NetworkInterface {
                     .addReceivedArticle(((ForwardMessageInterface)message).getArticleId()));
             }
             if (message instanceof EmojiMessageInterface) {
-                emojiHeadList.put(((EmojiMessageInterface) message).getEmojiId(),
-                    emojiHeadList.get(((EmojiMessageInterface) message).getEmojiId()) + 1);
+                emojiHeatList.put(((EmojiMessageInterface) message).getEmojiId(),
+                    emojiHeatList.get(((EmojiMessageInterface) message).getEmojiId()) + 1);
                 emojiIdList.put(((EmojiMessageInterface) message).getEmojiId(),
                     ((EmojiMessageInterface) message).getId());
             }
@@ -653,13 +652,13 @@ public class Network implements NetworkInterface {
 
     @Override
     public boolean containsEmojiId(int id) {
-        return emojiHeadList.containsKey(id);
+        return emojiHeatList.containsKey(id);
     }
 
     @Override
     public void storeEmojiId(int id) throws EqualEmojiIdException {
         if (containsEmojiId(id)) { throw new EqualEmojiIdException(id); }
-        emojiHeadList.put(id, 0);
+        emojiHeatList.put(id, 0);
     }
 
     @Override
@@ -671,28 +670,32 @@ public class Network implements NetworkInterface {
     @Override
     public int queryPopularity(int id) throws EmojiIdNotFoundException {
         if (!containsEmojiId(id)) { throw new EmojiIdNotFoundException(id); }
-        return emojiHeadList.get(id);
+        return emojiHeatList.get(id);
     }
 
     @Override
     public int deleteColdEmoji(int limit) {
-        Iterator<Map.Entry<Integer, Integer>> iterator = emojiHeadList.entrySet().iterator();
+        Iterator<Map.Entry<Integer, Integer>> iterator = emojiHeatList.entrySet().iterator();
         while (iterator.hasNext()) {
             Map.Entry<Integer, Integer> entry = iterator.next();
             int emojiId = entry.getKey();
             int popularity = entry.getValue();
             if (popularity < limit) {
                 iterator.remove(); //  安全删除
-                //利用迭代器遍历messages
                 Iterator<Map.Entry<Integer, MessageInterface>> iterator1 =
                     messages.entrySet().iterator();
-                if (emojiIdList.containsKey(emojiId)) {
-                    messages.remove(emojiIdList.get(emojiId));
-                    emojiIdList.remove(emojiId);
+                while (iterator1.hasNext()) {
+                    Map.Entry<Integer, MessageInterface> entry1 = iterator1.next();
+                    int id = entry1.getKey();
+                    MessageInterface message = entry1.getValue();
+                    if (message instanceof EmojiMessageInterface &&
+                        ((EmojiMessageInterface)message).getEmojiId() == emojiId) {
+                        iterator1.remove();
+                    }
                 }
             }
         }
-        return emojiHeadList.size();
+        return emojiHeatList.size();
     }
 }
 
