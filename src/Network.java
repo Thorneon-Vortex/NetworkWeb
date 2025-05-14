@@ -1,7 +1,21 @@
 import com.oocourse.spec3.exceptions.*;
-import com.oocourse.spec3.main.*;
 
-import java.util.*;
+import com.oocourse.spec3.main.PersonInterface;
+import com.oocourse.spec3.main.TagInterface;
+import com.oocourse.spec3.main.OfficialAccountInterface;
+import com.oocourse.spec3.main.MessageInterface;
+import com.oocourse.spec3.main.NetworkInterface;
+import com.oocourse.spec3.main.EmojiMessageInterface;
+import com.oocourse.spec3.main.ForwardMessageInterface;
+import com.oocourse.spec3.main.RedEnvelopeMessageInterface;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.List;
+import java.util.Iterator;
+
 
 public class Network implements NetworkInterface {
     private final HashMap<Integer, PersonInterface> persons = new HashMap<>();
@@ -14,11 +28,7 @@ public class Network implements NetworkInterface {
     private final HashSet<Integer> articles = new HashSet<>(); // 仅用于快速存在性检查
     private final HashMap<Integer, OfficialAccountInterface> accounts = new HashMap<>();
     private HashMap<Integer,MessageInterface> messages = new HashMap<>();
-    //1.保存所有已知表情（Emoji）ID的列表
-    //2.热度列表
-    //3.每一个id对应一个热度
     private HashMap<Integer,Integer> emojiHeatList = new HashMap<>();
-    //4.保存所有已知Emoji对应的id
     private HashMap<Integer,Integer> emojiIdList = new HashMap<>();
 
     @Override
@@ -84,7 +94,8 @@ public class Network implements NetworkInterface {
         OfficialAccountIdNotFoundException,DeleteOfficialAccountPermissionDeniedException {
         // 前置条件检查
         if (!containsPerson(personId)) { throw new PersonIdNotFoundException(personId); }
-        if (!containsAccount(accountId)) { throw new OfficialAccountIdNotFoundException(accountId); }
+        if (!containsAccount(accountId)) {
+            throw new OfficialAccountIdNotFoundException(accountId); }
         OfficialAccountInterface account = accounts.get(accountId);
         if (account.getOwnerId() != personId) {
             throw new DeleteOfficialAccountPermissionDeniedException(personId, accountId);
@@ -516,7 +527,6 @@ public class Network implements NetworkInterface {
                 Person p1 = (Person) p;
                 for (TagInterface t : p1.getTags()) {
                     Tag t1 = (Tag) t;
-                    //int valueSum = t1.getValueSum1();//得到valueSum
                     if (t1.hasPerson(getPerson(id1)) && t1.hasPerson(getPerson(id2))) {
                         t1.setValueSum(t1.getValueSum1() - 2 * value);
                     }
