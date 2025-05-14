@@ -16,11 +16,9 @@ import java.util.Map;
 import java.util.List;
 import java.util.Iterator;
 
-
 public class Network implements NetworkInterface {
     private final HashMap<Integer, PersonInterface> persons = new HashMap<>();
     private int qtsum;//实时更新三元环的数量
-    //记录每个人的最佳好友
     private final HashMap<Integer, Integer> bestAcquaintance = new HashMap<>();
     private final ArrayList<HashMap<Integer,PersonInterface>> blocks;//连通块集合
     private final HashMap<Integer, Integer> articleContributions =
@@ -217,13 +215,11 @@ public class Network implements NetworkInterface {
         }
     }
 
-    // 辅助方法：更新关系值
     private void updateRelationValue(Person p1, Person p2, int oldValue, int newValue) {
         p1.setValue(p2.getId(), newValue);
         p2.setValue(p1.getId(), newValue);//666
     }
 
-    // 辅助方法：删除关系
     public void removeRelation(Person p1, Person p2,int originalValue,int newValue) {
         p1.removeAcquaintance(p2.getId());
         p2.removeAcquaintance(p1.getId());
@@ -259,7 +255,6 @@ public class Network implements NetworkInterface {
             throw new EqualPersonIdException(person.getId());
         }
         persons.put(person.getId(), person);
-        //创建新的连通块
         HashMap<Integer, PersonInterface> newblock = new HashMap<>();
         newblock.put(person.getId(), person);
         blocks.add(newblock);
@@ -447,7 +442,6 @@ public class Network implements NetworkInterface {
         throws PersonIdNotFoundException, AcquaintanceNotFoundException {
         Person person = (Person) getPerson(id);
         if (person == null) { throw new PersonIdNotFoundException(id); }
-
         List<PersonInterface> acquaintances = person.getAcquaintance();
         if (acquaintances.isEmpty()) {
             throw new AcquaintanceNotFoundException(id);
@@ -467,20 +461,16 @@ public class Network implements NetworkInterface {
     }
 
     public void manageBestAcquaintance(int op,int id1, int id2,int value,int oldValue) {
-        //op  == 0 添加,  == 1 删除, == 2 修改
         int bestId1 = bestAcquaintance.get(id1);//id1最好的熟人,可能是null
         int bestId2 = bestAcquaintance.get(id2);//id2最好的熟人，可能是null
         int bestValue1 = 0;//id1最好的熟人与id1的value
         int bestValue2 = 0;//id2最好的熟人与id2的value
-
         bestValue1 = MyUtil.myQueryValue(getPerson(id1),getPerson(bestId1));
         bestValue2 = MyUtil.myQueryValue(getPerson(id2),getPerson(bestId2));
-
         if (op == 0) { //添加
             if (bestValue1 < value || (bestValue1 == value && id2 < bestId1)) {
                 bestAcquaintance.put(id1, id2);
             }
-            //判断id1是否可以成为id2的最佳
             if (bestValue2 < value || (bestValue2 == value && id1 < bestId2)) {
                 bestAcquaintance.put(id2, id1);
             }
@@ -516,7 +506,6 @@ public class Network implements NetworkInterface {
                 Person p1 = (Person) p;
                 for (TagInterface t : p1.getTags()) {
                     Tag t1 = (Tag) t;
-                    //int valueSum = t1.getValueSum1();//得到valueSum
                     if (t1.hasPerson(getPerson(id1)) && t1.hasPerson(getPerson(id2))) {
                         t1.setValueSum(t1.getValueSum1() + 2 * value);
                     }
@@ -546,9 +535,7 @@ public class Network implements NetworkInterface {
     }
 
     @Override
-    public boolean containsMessage(int id) {
-        return messages.containsKey(id);
-    }
+    public boolean containsMessage(int id) { return messages.containsKey(id); }
 
     @Override
     public void addMessage(MessageInterface message) throws EqualMessageIdException,
@@ -559,7 +546,6 @@ public class Network implements NetworkInterface {
         }
         if ((message instanceof EmojiMessageInterface) &&
             !containsEmojiId(((EmojiMessageInterface)message).getEmojiId())) {
-            //throw new EmojiIdNotFoundException(message.getId());
             throw new EmojiIdNotFoundException(((EmojiMessageInterface)message)
             .getEmojiId());
         }
@@ -606,7 +592,6 @@ public class Network implements NetworkInterface {
             message.getPerson1().addSocialValue(message.getSocialValue());
             message.getPerson2().addSocialValue(message.getSocialValue());
             if (message instanceof RedEnvelopeMessageInterface) {
-                //发红包
                 message.getPerson1().addMoney(-((RedEnvelopeMessageInterface) message).getMoney());
                 message.getPerson2().addMoney(((RedEnvelopeMessageInterface) message).getMoney());
             }
